@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Asha's Birthday Surprise</title>
+  <style>
+    :root{--bg:#0f172a;--card:#0b1220;--accent:#ff7ab6;--accent2:#ffd166;--glass: rgba(255,255,255,0.04)}
+    *{box-sizing:border-box;font-family:Inter, system-ui, Arial, sans-serif}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#061226 0%, #0b1220 100%);color:#e6eef8}
+    .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{width:980px;max-width:100%;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:16px;padding:28px;box-shadow:0 10px 30px rgba(2,6,23,0.6);}
+    h1,h2{margin:6px 0}
+    .center{text-align:center}
+    .lock-screen{padding:36px;border-radius:12px;background:var(--glass);display:grid;gap:12px}
+    .count{font-size:46px;font-weight:700}
+    .sub{opacity:0.9}
+    .btn{background:linear-gradient(90deg,var(--accent),#ff4d8a);padding:10px 16px;border-radius:10px;border:0;color:#041022;font-weight:700;cursor:pointer}
+    .hidden{display:none}
+    .game{display:grid;grid-template-columns:1fr 360px;gap:20px}
+    .panel{background:rgba(255,255,255,0.02);padding:18px;border-radius:12px}
+    .step{padding:14px;border-radius:10px;margin-bottom:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent)}
+    .hearts{display:flex;gap:12px;justify-content:center}
+    .heart{width:96px;height:96px;border-radius:12px;background:linear-gradient(180deg,#ffe6f0,#ffbfd6);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#4a0226;cursor:pointer;transform:scale(1);transition:transform .12s}
+    .heart:active{transform:scale(.95)}
+    .scramble{display:flex;gap:8px;justify-content:center}
+    input[type=text]{padding:10px;border-radius:8px;border:0;outline:none;background:rgba(255,255,255,0.03);color:inherit}
+    .simon{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:10px}
+    .pad{height:92px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer;user-select:none}
+    .pad.green{background:rgba(50,200,120,0.16)}
+    .pad.red{background:rgba(255,100,100,0.12)}
+    .pad.yellow{background:rgba(255,220,80,0.12)}
+    .pad.blue{background:rgba(120,160,255,0.08)}
+
+    /* Cake */
+    .cake-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px}
+    svg.cake{width:360px;height:auto}
+    .blow-btn{padding:10px 14px;border-radius:10px;border:0;background:#fff;color:#111;font-weight:700;cursor:pointer}
+    .confetti{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none}
+
+    /* final message */
+    .final{padding:20px;text-align:center}
+
+    /* small helpers */
+    .muted{opacity:.8;font-size:13px}
+    .flex{display:flex;gap:8px;align-items:center}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="main">
+      <div id="locked" class="lock-screen center">
+        <h1 id="title">A special surprise for Asha 🎉</h1>
+        <div class="count" id="countdown">--:--:--</div>
+        <div class="sub">Yeh link tab tak khula nahi hoga jab tak local time 12:00 AM (midnight) nahi ho jata.</div>
+        <div class="muted">Tip: Agar aaj raat ka 12 bajna test karna ho to apne system ka clock aage kar ke check kar lo (ya unlock time HTML me change karo).</div>
+      </div>
+
+      <div id="gameArea" class="hidden">
+        <div class="game">
+          <div>
+            <h2 class="center">Complete the 3 steps to get the cake 🎂</h2>
+
+            <div id="step1" class="step">
+              <h3>Step 1 — Choose the right heart</h3>
+              <div class="hearts" id="hearts"></div>
+              <div class="muted center">Choose the heart that looks "special" — you will know it 😉</div>
+            </div>
+
+            <div id="step2" class="step hidden">
+              <h3>Step 2 — Unscramble the name</h3>
+              <div class="scramble">
+                <input type="text" id="scrambleInput" placeholder="Type the name..." />
+                <button id="checkScramble" class="btn">Check</button>
+              </div>
+              <div class="muted">Hint: It's her name ❤️</div>
+            </div>
+
+            <div id="step3" class="step hidden">
+              <h3>Step 3 — Memory sequence</h3>
+              <div class="muted">Watch the sequence and repeat it. 3 rounds to win.</div>
+              <div id="simon" class="simon">
+                <div class="pad green" data-color="0">1</div>
+                <div class="pad red" data-color="1">2</div>
+                <div class="pad yellow" data-color="2">3</div>
+                <div class="pad blue" data-color="3">4</div>
+              </div>
+              <div class="muted">Progress: <span id="simonRound">0</span>/3</div>
+            </div>
+
+            <div id="cakeSection" class="step hidden center">
+              <h3>Final — Make a wish & blow the candles!</h3>
+              <div class="cake-wrap">
+                <!-- Simple SVG cake with 3 candles -->
+                <svg class="cake" viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg">
+                  <!-- cake body -->
+                  <rect x="80" y="160" width="440" height="160" rx="24" fill="#ffd7e6" stroke="#ff9fc6" stroke-width="6" />
+                  <rect x="120" y="220" width="360" height="100" rx="18" fill="#fff1f6" stroke="#ffd0e6" stroke-width="4" />
+
+                  <!-- candles group -->
+                  <g id="candles">
+                    <g class="candle" transform="translate(220,128)">
+                      <rect x="-8" y="-60" width="16" height="60" rx="4" fill="#ffffff" stroke="#ff7ab6" stroke-width="3" />
+                      <circle class="flame" cx="0" cy="-72" r="10" fill="#ffd166" />
+                    </g>
+                    <g class="candle" transform="translate(300,128)">
+                      <rect x="-8" y="-60" width="16" height="60" rx="4" fill="#ffffff" stroke="#ff7ab6" stroke-width="3" />
+                      <circle class="flame" cx="0" cy="-72" r="10" fill="#ffd166" />
+                    </g>
+                    <g class="candle" transform="translate(380,128)">
+                      <rect x="-8" y="-60" width="16" height="60" rx="4" fill="#ffffff" stroke="#ff7ab6" stroke-width="3" />
+                      <circle class="flame" cx="0" cy="-72" r="10" fill="#ffd166" />
+                    </g>
+                  </g>
+                </svg>
+
+                <div class="flex">
+                  <button id="blowBtn" class="blow-btn">Blow! (or press Space)</button>
+                  <button id="micBtn" class="btn">Allow Mic (optional)</button>
+                </div>
+                <div class="muted">If you allow mic, loud breath will blow the candles automatically. Otherwise click "Blow!" or press Space.</div>
+              </div>
+            </div>
+
+            <div id="finalMessage" class="step hidden final">
+              <h2>Happy Birthday, Asha! 🎉</h2>
+              <p id="customMsg">You did it! Make a wish — Hamna sends you all the love. 💖</p>
+            </div>
+
+          </div>
+
+          <div class="panel">
+            <h3 class="center">Progress</h3>
+            <div style="margin-top:12px">
+              <div>Step 1: <span id="p1">Pending</span></div>
+              <div>Step 2: <span id="p2">Locked</span></div>
+              <div>Step 3: <span id="p3">Locked</span></div>
+              <div>Cake: <span id="p4">Locked</span></div>
+            </div>
+            <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)" />
+            <div>
+              <h4>How to use</h4>
+              <ol>
+                <li>Save this page as <code>asha_bday.html</code> and send the file or host on Github Pages.</li>
+                <li>The page unlocks when local clock reaches midnight (00:00) — to test change your system clock or edit <code>unlockAt</code> variable in the file.</li>
+                <li>Complete steps and then blow the candles. Congratulations 🎉</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay" class="hidden"></div>
+
+    </div>
+  </div>
+
+  <canvas id="confettiCanvas" class="confetti"></canvas>
+
+  <script>
+    // ====== CONFIG: customize these values near the top ======
+    const RECIPIENT = 'Asha';
+    const SENDER = 'Hamna';
+    const MSG = `Dear ${RECIPIENT},\nTumhari dosti mere liye bohot khas hai. Happy Birthday! \nLove, ${SENDER} 💖`;
+    // ========================================================
+
+    // Unlock time: next time the clock becomes 00:00 (midnight)
+    function nextMidnight() {
+      const now = new Date();
+      const n = new Date(now);
+      n.setHours(24,0,0,0); // sets to next midnight
+      return n;
+    }
+
+    // Elements
+    const lockedEl = document.getElementById('locked');
+    const countdownEl = document.getElementById('countdown');
+    const gameArea = document.getElementById('gameArea');
+
+    // Countdown loop
+    let unlockAt = nextMidnight();
+    function updateCountdown() {
+      const now = new Date();
+      const diff = unlockAt - now;
+      if (diff <= 0) return unlock();
+      const s = Math.floor(diff/1000)%60;
+      const m = Math.floor(diff/60000)%60;
+      const h = Math.floor(diff/3600000)%24;
+      countdownEl.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+    updateCountdown();
+    const countdownTimer = setInterval(updateCountdown, 500);
+
+    function unlock(){
+      clearInterval(countdownTimer);
+      lockedEl.classList.add('hidden');
+      gameArea.classList.remove('hidden');
+      startStep1();
+    }
+
+    // ----------------- Step 1: choose heart -----------------
+    const heartsWrap = document.getElementById('hearts');
+    const p1 = document.getElementById('p1');
+    const p2 = document.getElementById('p2');
+    const p3 = document.getElementById('p3');
+    const p4 = document.getElementById('p4');
+
+    function startStep1(){
+      p1.textContent = 'In Progress';
+      // create 3 hearts, one special
+      heartsWrap.innerHTML = '';
+      const specialIndex = Math.floor(Math.random()*3);
+      for(let i=0;i<3;i++){
+        const d = document.createElement('div');
+        d.className = 'heart';
+        d.textContent = '❤';
+        d.dataset.idx = i;
+        d.style.transform = `scale(${1 + Math.random()*0.06})`;
+        heartsWrap.appendChild(d);
+        d.addEventListener('click', ()=>{
+          if(i===specialIndex){
+            p1.textContent = 'Done';
+            document.getElementById('step1').classList.add('hidden');
+            document.getElementById('step2').classList.remove('hidden');
+            p2.textContent = 'In Progress';
+          } else {
+            d.animate([{transform:'scale(1)'},{transform:'scale(1.06)'}],{duration:200,iterations:1});
+            alert('Nahi — try again!');
+          }
+        })
+      }
+    }
+
+    // ----------------- Step 2: unscramble -----------------
+    const originalName = RECIPIENT.toLowerCase();
+    const scrambleInput = document.getElementById('scrambleInput');
+    const checkScramble = document.getElementById('checkScramble');
+    checkScramble.addEventListener('click', ()=>{
+      const val = scrambleInput.value.trim().toLowerCase();
+      if(val === originalName){
+        p2.textContent = 'Done';
+        document.getElementById('step2').classList.add('hidden');
+        document.getElementById('step3').classList.remove('hidden');
+        p3.textContent = 'In Progress';
+        startSimon();
+      } else {
+        alert('Try again! (Hint: use her name)');
+      }
+    })
+
+    // ----------------- Step 3: simple Simon -----------------
+    const pads = Array.from(document.querySelectorAll('.pad'));
+    let simonSeq = [];
+    let playerSeq = [];
+    let round = 0;
+    function startSimon(){
+      round = 0;
+      nextSimonRound();
+    }
+    function nextSimonRound(){
+      round++;
+      document.getElementById('simonRound').textContent = round;
+      playerSeq = [];
+      simonSeq.push(Math.floor(Math.random()*4));
+      playSequence(simonSeq);
+    }
+    function playSequence(seq){
+      let i=0;
+      const interval = setInterval(()=>{
+        const idx = seq[i];
+        flashPad(pads[idx]);
+        i++;
+        if(i>=seq.length) clearInterval(interval);
+      },700)
+    }
+    function flashPad(p){
+      p.animate([{opacity:1},{opacity:.4},{opacity:1}],{duration:420});
+    }
+    pads.forEach(p=>{
+      p.addEventListener('click', ()=>{
+        const idx = Number(p.dataset.color);
+        playerSeq.push(idx);
+        flashPad(p);
+        // check
+        for(let i=0;i<playerSeq.length;i++){
+          if(playerSeq[i] !== simonSeq[i]){
+            alert('Oops, wrong sequence — start again');
+            simonSeq = [];
+            p3.textContent = 'Failed';
+            setTimeout(()=>{ p3.textContent='In Progress'; startSimon(); },800);
+            return;
+          }
+        }
+        if(playerSeq.length === simonSeq.length){
+          if(round >= 3){
+            p3.textContent = 'Done';
+            document.getElementById('step3').classList.add('hidden');
+            showCake();
+          } else {
+            setTimeout(nextSimonRound,600);
+          }
+        }
+      })
+    })
+
+    // ----------------- Cake & Blow -----------------
+    const cakeSection = document.getElementById('cakeSection');
+    const blowBtn = document.getElementById('blowBtn');
+    const micBtn = document.getElementById('micBtn');
+    const finalMessage = document.getElementById('finalMessage');
+    const customMsg = document.getElementById('customMsg');
+
+    function showCake(){
+      p4.textContent = 'In Progress';
+      cakeSection.classList.remove('hidden');
+      document.getElementById('cakeSection').classList.remove('hidden');
+      // scroll into view
+      cakeSection.scrollIntoView({behavior:'smooth',block:'center'});
+    }
+
+    // blow logic: either click or space or microphone
+    let blown = false;
+    function blowCandles(){
+      if(blown) return;
+      blown = true;
+      // animate flames disappearing
+      document.querySelectorAll('.flame').forEach(f=>{
+        f.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-8px) scale(.6)'}],{duration:900,fill:'forwards'});
+      });
+      // confetti
+      launchConfetti();
+      setTimeout(()=>{
+        p4.textContent = 'Done';
+        document.getElementById('cakeSection').classList.add('hidden');
+        finalMessage.classList.remove('hidden');
+        customMsg.textContent = MSG;
+      },1200);
+    }
+
+    blowBtn.addEventListener('click', blowCandles);
+    document.addEventListener('keydown', (e)=>{ if(e.code==='Space') { e.preventDefault(); blowCandles(); } });
+
+    // Microphone detection (optional)
+    micBtn.addEventListener('click', async ()=>{
+      if(!navigator.mediaDevices) { alert('Mic not supported'); return; }
+      try{
+        const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        src.connect(analyser);
+        analyser.fftSize = 512;
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        micBtn.textContent = 'Listening... Blow now!';
+        const check = ()=>{
+          analyser.getByteFrequencyData(data);
+          // approximate loudness
+          let sum = 0; for(let i=0;i<data.length;i++) sum += data[i];
+          const avg = sum / data.length;
+          if(avg > 20){ // threshold (tweak if needed)
+            blowCandles();
+            stream.getTracks().forEach(t=>t.stop());
+          } else {
+            if(!blown) requestAnimationFrame(check);
+          }
+        }
+        check();
+      }catch(err){ alert('Mic permission denied or error'); }
+    })
+
+    // ----------------- Confetti (simple) -----------------
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    confettiCanvas.width = window.innerWidth; confettiCanvas.height = window.innerHeight;
+    const cctx = confettiCanvas.getContext('2d');
+    let confettiPieces = [];
+    function launchConfetti(){
+      confettiPieces = [];
+      const colors = ['#ff7ab6','#ffd166','#7be5ff','#bdecb6','#ffd1f0'];
+      for(let i=0;i<120;i++){
+        confettiPieces.push({x: Math.random()*confettiCanvas.width, y: -Math.random()*200, vx: (Math.random()-0.5)*4, vy: Math.random()*4+2, r:Math.random()*6+2, c: colors[Math.floor(Math.random()*colors.length)]});
+      }
+      requestAnimationFrame(confettiLoop);
+    }
+    function confettiLoop(){
+      cctx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
+      for(const p of confettiPieces){
+        p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.vx *= 0.999;
+        cctx.fillStyle = p.c; cctx.fillRect(p.x,p.y,p.r, p.r*0.6);
+      }
+    }
+
+    // resize canvas
+    window.addEventListener('resize', ()=>{
+      confettiCanvas.width = window.innerWidth; confettiCanvas.height = window.innerHeight;
+    })
+
+    // small helper: to test the whole experience instantly during development change this function to set unlockAt to "new Date()"
+  </script>
+</body>
+</html>
